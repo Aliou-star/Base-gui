@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GUIMETRA CONSTRUCTION - Gestion Cloud</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Roboto', sans-serif; background-color: #f3f4f6; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #1e3a8a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #1e40af; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background-color: white; }
+            .page-container { margin: 0; padding: 0; width: 100%; box-shadow: none; }
+        }
+        .guimetra-blue { color: #0f4c81; }
+        .guimetra-bg-blue { background-color: #0f4c81; }
+        .guimetra-red { color: #dc2626; }
+        .guimetra-bg-red { background-color: #dc2626; }
+        .metallic-text {
+            background: linear-gradient(to bottom, #d1d5db, #9ca3af, #4b5563);
+            -webkit-background-clip: text;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, deleteDoc, updateDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase Configuration
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app';
+
+        // Make Firebase available globally for React
+        window.db = db;
+        window.auth = auth;
+        window.appId = appId;
+        window.firebaseImports = { collection, addDoc, deleteDoc, updateDoc, doc, onSnapshot, signInAnonymously, onAuthStateChanged, signInWithCustomToken };
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        // --- Icons as Components ---
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const icons = {
+                dashboard: <path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z" />,
+                box: <><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></>,
+                users: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>,
+                truck: <><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></>,
+                filetext: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></>,
+                shoppingcart: <><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></>,
+                calculator: <><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="14"/><line x1="12" y1="14" x2="12" y2="14"/><line x1="8" y1="14" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="18"/><line x1="12" y1="18" x2="12" y2="18"/><line x1="8" y1="18" x2="8" y2="18"/></>,
+                badge: <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.78 4.78 4 4 0 0 1-6.74 0 4 4 0 0 1-4.78-4.78z"/>,
+                bot: <><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></>,
+                dollar: <><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></>,
+                briefcase: <><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></>,
+                menu: <><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></>,
+                trash: <><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>,
+                plus: <><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>,
+                printer: <><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></>
+            };
+            
+            return (
+                <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    width={size} 
+                    height={size} 
+                    viewBox="0 0 24 24" 
+                    fill="none" 
+                    stroke="currentColor" 
+                    strokeWidth="2" 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round" 
+                    className={className}
+                >
+                    {icons[name] || <circle cx="12" cy="12" r="10"/>}
+                </svg>
+            );
+        };
+
+        const formatMoney = (amount, currency = 'GNF') => {
+            if (!amount) return `0 ${currency}`;
+            return new Intl.NumberFormat('fr-GN', { style: 'currency', currencyDisplay: 'code', currency: currency }).format(amount).replace('GNF', 'GNF');
+        };
+
+        // --- Main App Component ---
+        const App = () => {
+            const [view, setView] = useState('dashboard');
+            const [sidebarOpen, setSidebarOpen] = useState(true);
+            const [user, setUser] = useState(null);
+            
+            // --- FIREBASE DATA STATE ---
+            const [products, setProducts] = useState([]);
+            const [clients, setClients] = useState([]);
+            const [suppliers, setSuppliers] = useState([]);
+            const [sales, setSales] = useState([]);
+            const [purchases, setPurchases] = useState([]);
+            const [employees, setEmployees] = useState([]);
+            
+            const [currencyRate, setCurrencyRate] = useState({ USD: 8600, EUR: 9500, CFA: 14 });
+
+            // --- 1. AUTHENTICATION ---
+            useEffect(() => {
+                const { signInAnonymously, onAuthStateChanged, signInWithCustomToken } = window.firebaseImports;
+                
+                const initAuth = async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(window.auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(window.auth);
+                    }
+                };
+                initAuth();
+
+                const unsubscribe = onAuthStateChanged(window.auth, (currentUser) => {
+                    setUser(currentUser);
+                });
+                return () => unsubscribe();
+            }, []);
+
+            // --- 2. DATA SYNC (Firestore Listeners) ---
+            useEffect(() => {
+                if (!user) return;
+                const { collection, onSnapshot } = window.firebaseImports;
+                const db = window.db;
+                const appId = window.appId;
+
+                // Helper to setup listener
+                const setupListener = (colName, setState) => {
+                    const q = collection(db, 'artifacts', appId, 'users', user.uid, colName);
+                    return onSnapshot(q, (snapshot) => {
+                        const items = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                        // Sort by date or creation if needed, simple JS sort here for simplicity
+                        setState(items.sort((a,b) => (b.date || 0) - (a.date || 0))); 
+                    }, (error) => console.error(`Error in ${colName}:`, error));
+                };
+
+                const unsubProducts = setupListener('products', setProducts);
+                const unsubClients = setupListener('clients', setClients);
+                const unsubSuppliers = setupListener('suppliers', setSuppliers);
+                const unsubSales = setupListener('sales', setSales);
+                const unsubPurchases = setupListener('purchases', setPurchases);
+                const unsubEmployees = setupListener('employees', setEmployees);
+
+                return () => {
+                    unsubProducts(); unsubClients(); unsubSuppliers();
+                    unsubSales(); unsubPurchases(); unsubEmployees();
+                };
+            }, [user]);
+
+            // --- 3. CRUD OPERATIONS (Firestore Writes) ---
+            const addData = async (type, data) => {
+                if (!user) return;
+                const { collection, addDoc, updateDoc, doc } = window.firebaseImports;
+                const db = window.db;
+                const appId = window.appId;
+
+                try {
+                    let collectionName = type + 's'; // simple pluralization
+                    
+                    // Add the document
+                    await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, collectionName), {
+                        ...data,
+                        createdAt: Date.now()
+                    });
+
+                    // STOCK MANAGEMENT LOGIC
+                    if (type === 'sale') {
+                        // Decrease stock for each item sold
+                        for (const item of data.items) {
+                            // Find current product to get current stock. 
+                            // Note: In a robust app we use transactions, here we use simple updates
+                            const productRef = doc(db, 'artifacts', appId, 'users', user.uid, 'products', item.id);
+                            // We rely on the product data passed or find it in local state to calculate new stock
+                            // To be safe, we read the current stock from the local state 'products' array which is synced
+                            const currentProd = products.find(p => p.id === item.id);
+                            if (currentProd) {
+                                await updateDoc(productRef, {
+                                    stock: Number(currentProd.stock) - Number(item.qty)
+                                });
+                            }
+                        }
+                    }
+
+                    if (type === 'purchase') {
+                        // Increase stock
+                        const item = data.items[0]; // Assuming purchases are single product for now based on UI
+                         const productRef = doc(db, 'artifacts', appId, 'users', user.uid, 'products', item.id);
+                         const currentProd = products.find(p => p.id === item.id);
+                         if (currentProd) {
+                             await updateDoc(productRef, {
+                                 stock: Number(currentProd.stock) + Number(item.qty)
+                             });
+                         }
+                    }
+
+                } catch (e) {
+                    console.error("Error adding document: ", e);
+                    alert("Erreur de sauvegarde. Vérifiez votre connexion.");
+                }
+            };
+
+            const deleteData = async (type, id) => {
+                if(!confirm("Êtes-vous sûr de vouloir supprimer ?")) return;
+                if (!user) return;
+                const { doc, deleteDoc } = window.firebaseImports;
+                const db = window.db;
+                const appId = window.appId;
+                
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, type + 's', id));
+                } catch (e) {
+                    console.error("Error deleting: ", e);
+                }
+            };
+
+            // --- Navigation Items ---
+            const navItems = [
+                { id: 'dashboard', label: 'Tableau de bord', icon: 'dashboard' },
+                { id: 'products', label: 'Produits & Stocks', icon: 'box' },
+                { id: 'quote', label: 'Devis & Facture', icon: 'filetext' },
+                { id: 'sales', label: 'Ventes', icon: 'shoppingcart' },
+                { id: 'purchases', label: 'Achats', icon: 'truck' },
+                { id: 'calculator', label: 'Calculateur M²', icon: 'calculator' },
+                { id: 'clients', label: 'Clients', icon: 'users' },
+                { id: 'suppliers', label: 'Fournisseurs', icon: 'badge' },
+                { id: 'employees', label: 'Employés', icon: 'briefcase' },
+                { id: 'converter', label: 'Devises', icon: 'dollar' },
+                { id: 'ai', label: 'Assistant IA', icon: 'bot' },
+            ];
+
+            if (!user) return <div className="h-screen flex items-center justify-center text-gray-500">Chargement de Guimetra Cloud...</div>;
+
+            return (
+                <div className="flex h-screen overflow-hidden bg-gray-100 font-sans text-gray-800">
+                    
+                    {/* Sidebar */}
+                    <div className={`no-print ${sidebarOpen ? 'w-64' : 'w-20'} bg-white shadow-xl transition-all duration-300 flex flex-col z-20`}>
+                        <div className="h-20 flex items-center justify-center border-b border-gray-200 guimetra-bg-blue">
+                            <img src="IMG_2841.jpeg" alt="GMT Logo" className={`h-16 w-auto object-contain transition-all ${!sidebarOpen && 'scale-0'}`} />
+                             {sidebarOpen ? null : <span className="text-white font-bold text-xl absolute">GMT</span>}
+                        </div>
+                        
+                        <nav className="flex-1 overflow-y-auto py-4">
+                            <ul>
+                                {navItems.map(item => (
+                                    <li key={item.id} className="mb-1 px-2">
+                                        <button 
+                                            onClick={() => setView(item.id)}
+                                            className={`w-full flex items-center ${sidebarOpen ? 'px-4' : 'justify-center'} py-3 rounded-lg transition-colors ${view === item.id ? 'bg-blue-100 text-blue-900 border-l-4 border-blue-800' : 'text-gray-600 hover:bg-gray-100'}`}
+                                        >
+                                            <Icon name={item.icon} className={view === item.id ? 'text-blue-800' : 'text-gray-500'} />
+                                            {sidebarOpen && <span className="ml-3 font-medium">{item.label}</span>}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
+                        
+                        <div className="p-4 border-t border-gray-200 bg-gray-50">
+                             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="flex items-center justify-center w-full p-2 text-gray-500 hover:text-blue-800">
+                                <Icon name="menu" />
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Main Content */}
+                    <div className="flex-1 flex flex-col overflow-hidden relative">
+                        {/* Top Header */}
+                        <header className="no-print h-16 bg-white shadow-sm flex items-center justify-between px-6 z-10">
+                            <h2 className="text-2xl font-bold tracking-tight text-gray-800 uppercase flex items-center">
+                                <span className="guimetra-blue mr-2">Guimetra</span> 
+                                <span className="text-red-600">Construction</span>
+                            </h2>
+                            <div className="flex items-center gap-4 text-sm font-medium text-gray-600">
+                                <div className="hidden md:flex flex-col items-end">
+                                    <span className="flex items-center gap-1"><Icon name="users" size={14}/> +224 623 55 98 62</span>
+                                    <span className="flex items-center gap-1 text-red-600"><Icon name="users" size={14}/> +224 625 085 417</span>
+                                </div>
+                                <div className="h-8 w-8 rounded-full guimetra-bg-blue text-white flex items-center justify-center font-bold">A</div>
+                            </div>
+                        </header>
+
+                        {/* Page Content */}
+                        <main className="flex-1 overflow-auto p-6 relative">
+                            {view === 'dashboard' && <Dashboard products={products} sales={sales} clients={clients} />}
+                            {view === 'products' && <ProductsManager products={products} addProduct={(p) => addData('product', p)} deleteProduct={(id) => deleteData('product', id)} />}
+                            {view === 'quote' && <QuoteGenerator products={products} clients={clients} sales={sales} addSale={(s) => addData('sale', s)} />}
+                            {view === 'calculator' && <Calculator />}
+                            {view === 'clients' && <ClientsManager clients={clients} addClient={(c) => addData('client', c)} deleteClient={(id) => deleteData('client', id)} />}
+                            {view === 'suppliers' && <SuppliersManager suppliers={suppliers} addSupplier={(s) => addData('supplier', s)} deleteSupplier={(id) => deleteData('supplier', id)} />}
+                            {view === 'sales' && <SalesManager sales={sales} />}
+                            {view === 'purchases' && <PurchasesManager purchases={purchases} suppliers={suppliers} products={products} addPurchase={(p) => addData('purchase', p)} />}
+                            {view === 'employees' && <EmployeeManager employees={employees} addEmployee={(e) => addData('employee', e)} deleteEmployee={(id) => deleteData('employee', id)} />}
+                            {view === 'converter' && <CurrencyConverter rates={currencyRate} setRates={setCurrencyRate} />}
+                            {view === 'ai' && <AIAssistant products={products} sales={sales} />}
+                        </main>
+                    </div>
+                </div>
+            );
+        };
+
+        // ------------------ SUB-COMPONENTS (Unchanged Design) ------------------
+
+        const Dashboard = ({ products, sales, clients }) => {
+            const totalStockValue = products.reduce((acc, p) => acc + (Number(p.buyPrice) * Number(p.stock)), 0);
+            const totalSales = sales.reduce((acc, s) => acc + Number(s.total), 0);
+            
+            return (
+                <div className="space-y-6">
+                    <h1 className="text-3xl font-bold text-gray-800">Tableau de bord</h1>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div className="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-800">
+                            <p className="text-gray-500 text-sm">Valeur Stock</p>
+                            <h3 className="text-2xl font-bold text-gray-800">{formatMoney(totalStockValue)}</h3>
+                        </div>
+                        <div className="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-600">
+                            <p className="text-gray-500 text-sm">Chiffre d'affaires</p>
+                            <h3 className="text-2xl font-bold text-gray-800">{formatMoney(totalSales)}</h3>
+                        </div>
+                        <div className="bg-white p-6 rounded-xl shadow-sm border-l-4 border-red-600">
+                            <p className="text-gray-500 text-sm">Produits en stock</p>
+                            <h3 className="text-2xl font-bold text-gray-800">{products.length}</h3>
+                        </div>
+                        <div className="bg-white p-6 rounded-xl shadow-sm border-l-4 border-orange-500">
+                            <p className="text-gray-500 text-sm">Clients</p>
+                            <h3 className="text-2xl font-bold text-gray-800">{clients.length}</h3>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="bg-white p-6 rounded-xl shadow-sm">
+                            <h3 className="font-bold text-lg mb-4 text-blue-900 border-b pb-2">Actions Rapides</h3>
+                            <div className="space-y-2">
+                                <p className="text-gray-600 italic">Configurez vos données dans l'onglet "Produits" et "Clients" pour commencer.</p>
+                            </div>
+                        </div>
+                        <div className="bg-blue-900 text-white p-6 rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden">
+                             <div className="relative z-10">
+                                <h3 className="font-bold text-xl mb-2">GUIMETRA CONSTRUCTION</h3>
+                                <p className="opacity-80 text-sm">Votre partenaire de confiance.</p>
+                                <p className="mt-4 text-2xl font-mono">+224 623 55 98 62</p>
+                             </div>
+                             <div className="absolute top-0 right-0 opacity-10 transform translate-x-4 -translate-y-4">
+                                <Icon name="briefcase" size={150} />
+                             </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ProductsManager = ({ products, addProduct, deleteProduct }) => {
+            const [isAdding, setIsAdding] = useState(false);
+            const [form, setForm] = useState({ name: '', ref: '', type: 'Autre', dim: '', buyPrice: '', sellPrice: '', stock: '', supplier: '' });
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                addProduct(form);
+                setForm({ name: '', ref: '', type: 'Autre', dim: '', buyPrice: '', sellPrice: '', stock: '', supplier: '' });
+                setIsAdding(false);
+            };
+
+            return (
+                <div className="space-y-6">
+                    <div className="flex justify-between items-center">
+                        <h1 className="text-2xl font-bold text-gray-800">Gestion des Produits (A)</h1>
+                        <button onClick={() => setIsAdding(!isAdding)} className="bg-blue-800 hover:bg-blue-900 text-white px-4 py-2 rounded-lg flex items-center gap-2">
+                            <Icon name="plus" size={18} /> Nouveau Produit
+                        </button>
+                    </div>
+
+                    {isAdding && (
+                        <div className="bg-white p-6 rounded-xl shadow-md border border-gray-200 animate-fade-in">
+                            <h3 className="font-bold mb-4 text-gray-700">Ajouter un produit</h3>
+                            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <input placeholder="Nom du produit (ex: Tôle ondulée)" required className="border p-2 rounded" value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
+                                <input placeholder="Code / Référence" className="border p-2 rounded" value={form.ref} onChange={e => setForm({...form, ref: e.target.value})} />
+                                <select className="border p-2 rounded" value={form.type} onChange={e => setForm({...form, type: e.target.value})}>
+                                    <option>Tôle</option>
+                                    <option>Fer à béton</option>
+                                    <option>Ciment</option>
+                                    <option>Accessoire</option>
+                                    <option>Autre</option>
+                                </select>
+                                <input placeholder="Dimensions / Poids" className="border p-2 rounded" value={form.dim} onChange={e => setForm({...form, dim: e.target.value})} />
+                                <input type="number" placeholder="Prix d'achat (GNF)" required className="border p-2 rounded" value={form.buyPrice} onChange={e => setForm({...form, buyPrice: e.target.value})} />
+                                <input type="number" placeholder="Prix de vente (GNF)" required className="border p-2 rounded" value={form.sellPrice} onChange={e => setForm({...form, sellPrice: e.target.value})} />
+                                <input type="number" placeholder="Quantité en stock" required className="border p-2 rounded" value={form.stock} onChange={e => setForm({...form, stock: e.target.value})} />
+                                <input placeholder="Fournisseur principal" className="border p-2 rounded" value={form.supplier} onChange={e => setForm({...form, supplier: e.target.value})} />
+                                <div className="md:col-span-2 flex justify-end gap-2">
+                                    <button type="button" onClick={() => setIsAdding(false)} className="px-4 py-2 text-gray-600">Annuler</button>
+                                    <button type="submit" className="px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700">Sauvegarder</button>
+                                </div>
+                            </form>
+                        </div>
+                    )}
+
+                    <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <table className="w-full text-left text-sm">
+                            <thead className="bg-gray-100 text-gray-600 uppercase border-b">
+                                <tr>
+                                    <th className="p-4">Ref</th>
+                                    <th className="p-4">Nom</th>
+                                    <th className="p-4">Type</th>
+                                    <th className="p-4">Prix Vente</th>
+                                    <th className="p-4">Stock</th>
+                                    <th className="p-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100">
+                                {products.length === 0 ? (
+                                    <tr><td colSpan="6" className="p-8 text-center text-gray-400">Aucun produit. Ajoutez-en un !</td></tr>
+                                ) : (
+                                    products.map(p => (
+                                        <tr key={p.id} className="hover:bg-gray-50">
+                                            <td className="p-4 font-mono text-xs text-gray-500">{p.ref}</td>
+                                            <td className="p-4 font-medium text-gray-800">{p.name} <br/><span className="text-xs text-gray-400">{p.dim}</span></td>
+                                            <td className="p-4"><span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs">{p.type}</span></td>
+                                            <td className="p-4 font-bold">{formatMoney(p.sellPrice)}</td>
+                                            <td className={`p-4 font-bold ${Number(p.stock) < 10 ? 'text-red-600' : 'text-green-600'}`}>{p.stock}</td>
+                                            <td className="p-4 text-right">
+                                                <button onClick={() => deleteProduct(p.id)} className="text-red-500 hover:text-red-700 p-1"><Icon name="trash" size={16}/></button>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        };
+
+        const QuoteGenerator = ({ products, clients, sales, addSale }) => {
+            const [selectedClient, setSelectedClient] = useState('');
+            const [cart, setCart] = useState([]);
+            const [selectedProduct, setSelectedProduct] = useState('');
+            const [qty, setQty] = useState(1);
+            const [mode, setMode] = useState('quote');
+
+            const addToCart = () => {
+                if (!selectedProduct || qty <= 0) return;
+                const prod = products.find(p => p.id === selectedProduct);
+                const existing = cart.find(i => i.id === selectedProduct);
+                
+                if (existing) {
+                    setCart(cart.map(i => i.id === selectedProduct ? { ...i, qty: Number(i.qty) + Number(qty) } : i));
+                } else {
+                    setCart([...cart, { ...prod, qty: Number(qty) }]);
+                }
+                setQty(1);
+                setSelectedProduct('');
+            };
+
+            const removeFromCart = (id) => setCart(cart.filter(i => i.id !== id));
+            
+            const total = cart.reduce((acc, item) => acc + (item.sellPrice * item.qty), 0);
+
+            const handleSave = () => {
+                if (!selectedClient || cart.length === 0) {
+                    alert("Veuillez sélectionner un client et ajouter des produits.");
+                    return;
+                }
+                const saleData = {
+                    date: new Date().toLocaleDateString('fr-FR'),
+                    client: clients.find(c => c.id === selectedClient)?.name || 'Client Inconnu',
+                    clientId: selectedClient,
+                    items: cart,
+                    total: total,
+                    paymentMethod: 'Espèces',
+                    status: 'Non payé',
+                    type: mode
+                };
+                addSale(saleData);
+                alert(`${mode === 'quote' ? 'Devis' : 'Vente'} enregistré et stock mis à jour !`);
+                setCart([]);
+            };
+
+            const handlePrint = () => {
+                window.print();
+            };
+
+            return (
+                <div className="flex flex-col md:flex-row gap-6 h-full">
+                    {/* Input Section */}
+                    <div className="w-full md:w-1/3 space-y-4 no-print overflow-y-auto pb-20">
+                        <div className="bg-white p-4 rounded-xl shadow-sm">
+                            <h3 className="font-bold mb-4 text-blue-900 border-b pb-2">Configuration</h3>
+                            <div className="space-y-3">
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 mb-1">Type de document</label>
+                                    <div className="flex bg-gray-100 p-1 rounded">
+                                        <button onClick={() => setMode('quote')} className={`flex-1 py-1 text-sm rounded ${mode === 'quote' ? 'bg-white shadow text-blue-900' : 'text-gray-500'}`}>Devis</button>
+                                        <button onClick={() => setMode('invoice')} className={`flex-1 py-1 text-sm rounded ${mode === 'invoice' ? 'bg-white shadow text-blue-900' : 'text-gray-500'}`}>Facture</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block text-xs font-bold text-gray-500 mb-1">Client</label>
+                                    <select className="w-full border p-2 rounded" value={selectedClient} onChange={e => setSelectedClient(e.target.value)}>
+                                        <option value="">-- Sélectionner --</option>
+                                        {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                    </select>
+                                    <small className="text-blue-600 cursor-pointer hover:underline" onClick={() => alert("Allez dans l'onglet Clients pour ajouter un nouveau client.")}>+ Nouveau Client</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white p-4 rounded-xl shadow-sm">
+                            <h3 className="font-bold mb-4 text-blue-900 border-b pb-2">Ajouter Produits</h3>
+                            <div className="space-y-3">
+                                <select className="w-full border p-2 rounded" value={selectedProduct} onChange={e => setSelectedProduct(e.target.value)}>
+                                    <option value="">-- Choisir Produit --</option>
+                                    {products.map(p => <option key={p.id} value={p.id}>{p.name} ({formatMoney(p.sellPrice)})</option>)}
+                                </select>
+                                <div className="flex gap-2">
+                                    <input type="number" min="1" className="w-24 border p-2 rounded" value={qty} onChange={e => setQty(e.target.value)} />
+                                    <button onClick={addToCart} className="flex-1 bg-blue-800 text-white rounded hover:bg-blue-900">Ajouter</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white p-4 rounded-xl shadow-sm">
+                             <h3 className="font-bold mb-4 text-blue-900 border-b pb-2">Panier Actuel</h3>
+                             <ul className="space-y-2 text-sm max-h-40 overflow-y-auto">
+                                {cart.map(item => (
+                                    <li key={item.id} className="flex justify-between items-center bg-gray-50 p-2 rounded">
+                                        <span>{item.qty} x {item.name}</span>
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-bold">{formatMoney(item.qty * item.sellPrice)}</span>
+                                            <button onClick={() => removeFromCart(item.id)} className="text-red-500">×</button>
+                                        </div>
+                                    </li>
+                                ))}
+                                {cart.length === 0 && <p className="text-gray-400 text-center">Panier vide</p>}
+                             </ul>
+                             <div className="mt-4 pt-4 border-t flex justify-between items-center">
+                                 <span className="font-bold text-lg">Total:</span>
+                                 <span className="font-bold text-xl text-blue-900">{formatMoney(total)}</span>
+                             </div>
+                             <div className="mt-4 flex flex-col gap-2">
+                                 <button onClick={handleSave} className="w-full bg-green-600 text-white py-2 rounded font-bold hover:bg-green-700">Enregistrer</button>
+                                 <button onClick={handlePrint} className="w-full border border-blue-800 text-blue-800 py-2 rounded font-bold hover:bg-blue-50 flex items-center justify-center gap-2">
+                                    <Icon name="printer" size={18}/> Imprimer
+                                 </button>
+                             </div>
+                        </div>
+                    </div>
+
+                    {/* Preview Section */}
+                    <div className="w-full md:w-2/3 bg-white shadow-2xl p-8 min-h-[800px] relative print-only">
+                        {/* Quote Header */}
+                        <div className="flex justify-between items-start mb-8 border-b-2 border-red-600 pb-4">
+                            <div>
+                                <h1 className="text-4xl font-bold guimetra-blue tracking-tighter">GUIMETRA</h1>
+                                <h2 className="text-xl font-bold text-red-600 tracking-widest uppercase mb-2">Construction</h2>
+                                <p className="text-sm text-gray-600 max-w-xs">
+                                    Matériaux de construction, tôle, fer à béton et accessoires de qualité.
+                                </p>
+                            </div>
+                            <div className="text-right text-sm">
+                                <h3 className="text-2xl font-light text-gray-400 uppercase mb-2">{mode === 'quote' ? 'Devis' : 'Facture'}</h3>
+                                <p>Date: {new Date().toLocaleDateString('fr-FR')}</p>
+                                <p className="font-bold mt-2">Client:</p>
+                                <p>{clients.find(c => c.id === selectedClient)?.name || '___________'}</p>
+                                <p>{clients.find(c => c.id === selectedClient)?.contact || '___________'}</p>
+                            </div>
+                        </div>
+
+                        {/* Table */}
+                        <table className="w-full text-left mb-8">
+                            <thead>
+                                <tr className="bg-gray-100 text-gray-700 uppercase text-xs">
+                                    <th className="p-3">Désignation</th>
+                                    <th className="p-3 text-right">Qté</th>
+                                    <th className="p-3 text-right">Prix Unit.</th>
+                                    <th className="p-3 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-200">
+                                {cart.map((item, index) => (
+                                    <tr key={index}>
+                                        <td className="p-3">
+                                            <span className="font-bold text-gray-800">{item.name}</span>
+                                            {item.dim && <div className="text-xs text-gray-500">{item.dim}</div>}
+                                        </td>
+                                        <td className="p-3 text-right">{item.qty}</td>
+                                        <td className="p-3 text-right">{formatMoney(item.sellPrice)}</td>
+                                        <td className="p-3 text-right font-bold">{formatMoney(item.sellPrice * item.qty)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+
+                        {/* Totals */}
+                        <div className="flex justify-end mb-12">
+                            <div className="w-1/2">
+                                <div className="flex justify-between py-2 border-b">
+                                    <span className="text-gray-600">Total HT</span>
+                                    <span className="font-medium">{formatMoney(total)}</span>
+                                </div>
+                                <div className="flex justify-between py-2 border-b-2 border-blue-900 mt-2">
+                                    <span className="text-xl font-bold guimetra-blue">NET À PAYER</span>
+                                    <span className="text-xl font-bold guimetra-blue">{formatMoney(total)}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="absolute bottom-8 left-8 right-8 text-center text-xs text-gray-500 border-t pt-4">
+                            <div className="flex justify-center gap-6 mb-2 font-bold text-gray-700">
+                                <span>+224 623 55 98 62</span>
+                                <span>+224 625 085 417</span>
+                            </div>
+                            <p>GUIMETRA CONSTRUCTION - Vente de matériaux de construction de qualité.</p>
+                            <p>Merci de votre confiance !</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Calculator = () => {
+            const [surface, setSurface] = useState('');
+            const [sheetLength, setSheetLength] = useState(2); // meters
+            const [sheetWidth, setSheetWidth] = useState(0.8); // meters effective width
+            
+            const result = surface && sheetLength && sheetWidth 
+                ? Math.ceil(Number(surface) / (Number(sheetLength) * Number(sheetWidth))) 
+                : 0;
+
+            return (
+                <div className="max-w-2xl mx-auto">
+                    <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+                        <div className="bg-blue-900 p-6 text-white">
+                            <h2 className="text-2xl font-bold flex items-center gap-2">
+                                <Icon name="calculator" /> Calculateur de Tôle
+                            </h2>
+                            <p className="opacity-80">Convertissez vos M² en nombre de feuilles nécessaires.</p>
+                        </div>
+                        <div className="p-8 space-y-6">
+                            <div>
+                                <label className="block text-gray-700 font-bold mb-2">Surface à couvrir ($m^2$)</label>
+                                <input 
+                                    type="number" 
+                                    value={surface} 
+                                    onChange={e => setSurface(e.target.value)}
+                                    className="w-full text-3xl p-4 border-2 border-gray-200 rounded-xl focus:border-blue-500 focus:outline-none" 
+                                    placeholder="0"
+                                />
+                            </div>
+                            
+                            <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl">
+                                <div>
+                                    <label className="block text-sm text-gray-500 mb-1">Longueur Tôle (m)</label>
+                                    <input type="number" step="0.1" value={sheetLength} onChange={e => setSheetLength(e.target.value)} className="w-full border p-2 rounded" />
+                                </div>
+                                <div>
+                                    <label className="block text-sm text-gray-500 mb-1">Largeur Utile (m)</label>
+                                    <input type="number" step="0.01" value={sheetWidth} onChange={e => setSheetWidth(e.target.value)} className="w-full border p-2 rounded" />
+                                    <small className="text-xs text-gray-400">Largeur après chevauchement</small>
+                                </div>
+                            </div>
+
+                            <div className="bg-blue-50 p-6 rounded-xl text-center border-2 border-blue-100">
+                                <span className="block text-gray-500 uppercase tracking-wide text-xs mb-2">Estimation</span>
+                                <span className="text-5xl font-black text-blue-900">{result}</span>
+                                <span className="block text-lg text-blue-800 font-bold mt-1">Feuilles nécessaires</span>
+                            </div>
+                            
+                            <p className="text-xs text-center text-gray-400 italic">
+                                *Ce calcul est une estimation. Prévoyez toujours une marge de sécurité de 5-10% pour les découpes et les pertes.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const ClientsManager = ({ clients, addClient, deleteClient }) => {
+            const [form, setForm] = useState({ name: '', contact: '', type: 'Particulier', history: '' });
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                addClient(form);
+                setForm({ name: '', contact: '', type: 'Particulier', history: '' });
+            };
+
+            return (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-1">
+                        <div className="bg-white p-6 rounded-xl shadow-sm">
+                            <h3 className="font-bold mb-4 text-gray-800 border-b pb-2">Nouveau Client (B)</h3>
+                            <form onSubmit={handleSubmit} className="space-y-4">
+                                <input placeholder="Nom / Raison Sociale" required className="w-full border p-2 rounded" value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
+                                <input placeholder="Contact (Tél, Email, Adresse)" required className="w-full border p-2 rounded" value={form.contact} onChange={e => setForm({...form, contact: e.target.value})} />
+                                <select className="w-full border p-2 rounded" value={form.type} onChange={e => setForm({...form, type: e.target.value})}>
+                                    <option>Particulier</option>
+                                    <option>Entreprise</option>
+                                    <option>Revendeur</option>
+                                </select>
+                                <textarea placeholder="Notes / Historique initial" className="w-full border p-2 rounded" value={form.history} onChange={e => setForm({...form, history: e.target.value})}></textarea>
+                                <button type="submit" className="w-full bg-blue-800 text-white py-2 rounded hover:bg-blue-900">Ajouter Client</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div className="lg:col-span-2">
+                        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+                            <table className="w-full text-sm text-left">
+                                <thead className="bg-gray-100 text-gray-600 uppercase">
+                                    <tr>
+                                        <th className="p-4">Nom</th>
+                                        <th className="p-4">Contact</th>
+                                        <th className="p-4">Type</th>
+                                        <th className="p-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100">
+                                    {clients.map(c => (
+                                        <tr key={c.id} className="hover:bg-gray-50">
+                                            <td className="p-4 font-bold">{c.name}</td>
+                                            <td className="p-4">{c.contact}</td>
+                                            <td className="p-4"><span className="bg-gray-200 px-2 py-1 rounded text-xs">{c.type}</span></td>
+                                            <td className="p-4 text-right">
+                                                <button onClick={() => deleteClient(c.id)} className="text-red-500 hover:text-red-700"><Icon name="trash" size={16}/></button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {clients.length === 0 && <tr><td colSpan="4" className="p-8 text-center text-gray-400">Aucun client</td></tr>}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const SalesManager = ({ sales }) => {
+            return (
+                <div className="space-y-6">
+                    <h1 className="text-2xl font-bold text-gray-800">Historique des Ventes (D)</h1>
+                    <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <table className="w-full text-sm text-left">
+                            <thead className="bg-gray-100 text-gray-600 uppercase">
+                                <tr>
+                                    <th className="p-4">Date</th>
+                                    <th className="p-4">Client</th>
+                                    <th className="p-4">Détails</th>
+                                    <th className="p-4">Total</th>
+                                    <th className="p-4">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100">
+                                {sales.map(s => (
+                                    <tr key={s.id} className="hover:bg-gray-50">
+                                        <td className="p-4 text-gray-500">{s.date}</td>
+                                        <td className="p-4 font-medium">{s.client}</td>
+                                        <td className="p-4 text-xs text-gray-500">
+                                            {s.items.map(i => <div key={i.id}>{i.qty} x {i.name}</div>)}
+                                        </td>
+                                        <td className="p-4 font-bold text-blue-900">{formatMoney(s.total)}</td>
+                                        <td className="p-4">
+                                            <span className={`px-2 py-1 rounded text-xs ${s.status === 'Payé' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}`}>
+                                                {s.status}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                                {sales.length === 0 && <tr><td colSpan="5" className="p-8 text-center text-gray-400">Aucune vente enregistrée.</td></tr>}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        };
+        
+        const PurchasesManager = ({ purchases, suppliers, products, addPurchase }) => {
+            const [form, setForm] = useState({ supplier: '', productId: '', qty: '', cost: '' });
+            
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                const prod = products.find(p => p.id === form.productId);
+                if (!prod) return;
+
+                const purchaseData = {
+                    date: new Date().toLocaleDateString('fr-FR'),
+                    supplier: form.supplier,
+                    items: [{ id: prod.id, name: prod.name, qty: form.qty, price: form.cost }],
+                    total: form.qty * form.cost,
+                    status: 'Payé'
+                };
+                addPurchase(purchaseData);
+                setForm({ supplier: '', productId: '', qty: '', cost: '' });
+            };
+
+            return (
+                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-1">
+                        <div className="bg-white p-6 rounded-xl shadow-sm">
+                            <h3 className="font-bold mb-4 text-gray-800 border-b pb-2">Nouvel Achat / Entrée Stock (E)</h3>
+                            <form onSubmit={handleSubmit} className="space-y-4">
+                                <select className="w-full border p-2 rounded" required value={form.supplier} onChange={e => setForm({...form, supplier: e.target.value})}>
+                                    <option value="">-- Fournisseur --</option>
+                                    {suppliers.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                                    <option value="Autre">Autre</option>
+                                </select>
+                                <select className="w-full border p-2 rounded" required value={form.productId} onChange={e => setForm({...form, productId: e.target.value})}>
+                                    <option value="">-- Produit --</option>
+                                    {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                </select>
+                                <input type="number" placeholder="Quantité achetée" required className="w-full border p-2 rounded" value={form.qty} onChange={e => setForm({...form, qty: e.target.value})} />
+                                <input type="number" placeholder="Prix unitaire d'achat" required className="w-full border p-2 rounded" value={form.cost} onChange={e => setForm({...form, cost: e.target.value})} />
+                                <button type="submit" className="w-full bg-blue-800 text-white py-2 rounded hover:bg-blue-900">Enregistrer Entrée</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div className="lg:col-span-2">
+                        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+                            <table className="w-full text-sm text-left">
+                                <thead className="bg-gray-100 text-gray-600 uppercase">
+                                    <tr>
+                                        <th className="p-4">Date</th>
+                                        <th className="p-4">Fournisseur</th>
+                                        <th className="p-4">Produit</th>
+                                        <th className="p-4">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-100">
+                                    {purchases.map(p => (
+                                        <tr key={p.id}>
+                                            <td className="p-4 text-gray-500">{p.date}</td>
+                                            <td className="p-4">{p.supplier}</td>
+                                            <td className="p-4">{p.items[0].qty} x {p.items[0].name}</td>
+                                            <td className="p-4 font-bold">{formatMoney(p.total)}</td>
+                                        </tr>
+                                    ))}
+                                    {purchases.length === 0 && <tr><td colSpan="4" className="p-8 text-center text-gray-400">Aucun achat.</td></tr>}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                 </div>
+            );
+        };
+
+        const SuppliersManager = ({ suppliers, addSupplier, deleteSupplier }) => {
+            const [form, setForm] = useState({ name: '', contact: '', products: '' });
+             const handleSubmit = (e) => {
+                e.preventDefault();
+                addSupplier(form);
+                setForm({ name: '', contact: '', products: '' });
+            };
+             return (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="bg-white p-6 rounded-xl shadow-sm h-fit">
+                        <h3 className="font-bold mb-4 text-gray-800">Ajouter Fournisseur (C)</h3>
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <input placeholder="Entreprise" required className="w-full border p-2 rounded" value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
+                            <input placeholder="Contact" required className="w-full border p-2 rounded" value={form.contact} onChange={e => setForm({...form, contact: e.target.value})} />
+                            <textarea placeholder="Produits fournis" className="w-full border p-2 rounded" value={form.products} onChange={e => setForm({...form, products: e.target.value})} />
+                            <button type="submit" className="w-full bg-blue-800 text-white py-2 rounded">Ajouter</button>
+                        </form>
+                    </div>
+                    <div className="md:col-span-2 bg-white rounded-xl shadow-sm p-4">
+                         <h3 className="font-bold mb-4 text-gray-800">Liste Fournisseurs</h3>
+                         <ul className="space-y-3">
+                            {suppliers.map(s => (
+                                <li key={s.id} className="flex justify-between items-center border-b pb-2">
+                                    <div>
+                                        <div className="font-bold">{s.name}</div>
+                                        <div className="text-sm text-gray-500">{s.contact}</div>
+                                    </div>
+                                    <button onClick={() => deleteSupplier(s.id)} className="text-red-500"><Icon name="trash" size={16}/></button>
+                                </li>
+                            ))}
+                            {suppliers.length === 0 && <p className="text-gray-400">Liste vide.</p>}
+                         </ul>
+                    </div>
+                </div>
+            )
+        };
+        
+        const EmployeeManager = ({ employees, addEmployee, deleteEmployee }) => {
+            const [form, setForm] = useState({ name: '', role: '', contact: '' });
+             const handleSubmit = (e) => {
+                e.preventDefault();
+                addEmployee(form);
+                setForm({ name: '', role: '', contact: '' });
+            };
+             return (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="bg-white p-6 rounded-xl shadow-sm h-fit">
+                        <h3 className="font-bold mb-4 text-gray-800">Ajouter Employé (G)</h3>
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <input placeholder="Nom" required className="w-full border p-2 rounded" value={form.name} onChange={e => setForm({...form, name: e.target.value})} />
+                            <input placeholder="Poste" required className="w-full border p-2 rounded" value={form.role} onChange={e => setForm({...form, role: e.target.value})} />
+                            <input placeholder="Contact" className="w-full border p-2 rounded" value={form.contact} onChange={e => setForm({...form, contact: e.target.value})} />
+                            <button type="submit" className="w-full bg-blue-800 text-white py-2 rounded">Ajouter</button>
+                        </form>
+                    </div>
+                    <div className="md:col-span-2 bg-white rounded-xl shadow-sm p-4">
+                         <h3 className="font-bold mb-4 text-gray-800">Équipe</h3>
+                         <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {employees.map(e => (
+                                <li key={e.id} className="border p-4 rounded-lg flex justify-between items-center bg-gray-50">
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-10 w-10 bg-gray-300 rounded-full flex items-center justify-center font-bold text-white">
+                                            {e.name.charAt(0)}
+                                        </div>
+                                        <div>
+                                            <div className="font-bold text-gray-800">{e.name}</div>
+                                            <div className="text-xs text-gray-500 uppercase">{e.role}</div>
+                                        </div>
+                                    </div>
+                                    <button onClick={() => deleteEmployee(e.id)} className="text-red-500"><Icon name="trash" size={16}/></button>
+                                </li>
+                            ))}
+                            {employees.length === 0 && <p className="text-gray-400">Aucun employé.</p>}
+                         </ul>
+                    </div>
+                </div>
+            )
+        };
+
+        const CurrencyConverter = ({ rates, setRates }) => {
+            const [amount, setAmount] = useState(10000);
+            
+            return (
+                <div className="max-w-2xl mx-auto space-y-6">
+                    <div className="bg-white p-6 rounded-xl shadow-sm">
+                        <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><Icon name="dollar"/> Convertisseur</h2>
+                        
+                        <div className="bg-gray-100 p-4 rounded-lg mb-6">
+                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Montant en GNF</label>
+                            <input type="number" value={amount} onChange={e => setAmount(e.target.value)} className="text-3xl font-bold bg-transparent w-full outline-none text-blue-900" />
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="border p-4 rounded-xl text-center">
+                                <p className="text-gray-500 text-sm">USD ($)</p>
+                                <p className="text-xl font-bold">{(amount / rates.USD).toFixed(2)}</p>
+                                <input className="w-full text-xs text-center text-gray-400 mt-2 bg-transparent" value={rates.USD} onChange={e => setRates({...rates, USD: e.target.value})} />
+                                <span className="text-[10px] text-gray-400">GNF pour 1$</span>
+                            </div>
+                            <div className="border p-4 rounded-xl text-center">
+                                <p className="text-gray-500 text-sm">EUR (€)</p>
+                                <p className="text-xl font-bold">{(amount / rates.EUR).toFixed(2)}</p>
+                                <input className="w-full text-xs text-center text-gray-400 mt-2 bg-transparent" value={rates.EUR} onChange={e => setRates({...rates, EUR: e.target.value})} />
+                                <span className="text-[10px] text-gray-400">GNF pour 1€</span>
+                            </div>
+                            <div className="border p-4 rounded-xl text-center">
+                                <p className="text-gray-500 text-sm">CFA</p>
+                                <p className="text-xl font-bold">{(amount / rates.CFA).toFixed(0)}</p>
+                                <input className="w-full text-xs text-center text-gray-400 mt-2 bg-transparent" value={rates.CFA} onChange={e => setRates({...rates, CFA: e.target.value})} />
+                                <span className="text-[10px] text-gray-400">GNF pour 1 CFA</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const AIAssistant = ({ products, sales }) => {
+            const [query, setQuery] = useState('');
+            const [messages, setMessages] = useState([
+                { role: 'ai', text: "Bonjour ! Je suis l'assistant intelligent de Guimetra. Je peux analyser vos stocks ou vos ventes. Posez-moi une question !" }
+            ]);
+
+            const handleSend = () => {
+                if (!query.trim()) return;
+                
+                const userMsg = { role: 'user', text: query };
+                setMessages([...messages, userMsg]);
+                
+                // Simulated AI Logic
+                let response = "Je n'ai pas compris la question. Essayez 'stock', 'ventes' ou 'prix'.";
+                const q = query.toLowerCase();
+
+                if (q.includes('stock') || q.includes('produit')) {
+                    const count = products.length;
+                    const lowStock = products.filter(p => p.stock < 10).map(p => p.name).join(', ');
+                    response = `Vous avez ${count} produits référencé
